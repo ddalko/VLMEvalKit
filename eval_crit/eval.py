@@ -7,11 +7,13 @@ import re
 import string
 import unicodedata
 import numpy as np
+import torch
 
 #from rouge import Rouge
 #import nltk
 #from nltk.translate.bleu_score import SmoothingFunction, sentence_bleu
 from vllm import LLM, SamplingParams
+from transformers import AutoTokenizer
 
 def normalize_answer(s: str) -> str:
     """Lowercase, remove punctuation/articles/extra whitespace."""
@@ -147,7 +149,10 @@ class VLMInference:
         elif 'internvl' in model_name_of_path.lower():
             from vlm.internvl import InternVL
             print("Loading InternVL model...")
-            self.model = InternVL(model_path=model_name_of_path)
+            if use_vllm:
+                self.model = InternVL(model=model, model_path=model_name_of_path, use_vllm=use_vllm)
+            else:
+                self.model = InternVL(model_path=model_name_of_path, use_vllm=use_vllm)
         elif 'idefics' in model_name_of_path.lower():
             from vlm.idefics2 import Idefics2
             print("Loading Idefics2 model...")
@@ -195,13 +200,14 @@ class VLMInference:
 
 
 class BenchmarkEvaluator:
-    def __init__(self, benchmark_name: str, model_name_of_path: str, output_path: str, use_cot: bool, vlm: VLMInference, use_crux_model: bool=False) -> None:
+    def __init__(self, benchmark_name: str, model_name_of_path: str, output_path: str, use_cot: bool, vlm: VLMInference, use_crux_model: bool=False, resume: bool=True) -> None:
         """
         Initialize benchmark dataset and config.
         """
         self.benchmark_name = benchmark_name
         self.vlm = vlm
         self.use_cot = use_cot  # Assuming we want to use CoT for all benchmarks here
+        self.resume = resume
         if use_cot:
             prompt_type = "cot"
         else:
@@ -221,6 +227,65 @@ class BenchmarkEvaluator:
             self.dataset = VEGA()
 
         self.output_path = output_path
+
+    def get_processed_ids(self):
+        """Load IDs of already processed samples from the output file."""
+        processed_ids = set()
+        if self.resume and os.path.exists(self.output_path):
+            print(f"📂 Loading checkpoint from: {self.output_path}")
+            try:
+                with open(self.output_path, 'r') as f:
+                    for line in f:
+                        if line.strip():
+                            data = json.loads(line)
+                            if 'id' in data:
+                                processed_ids.add(data['id'])
+                print(f"✅ Found {len(processed_ids)} already processed samples")
+            except Exception as e:
+                print(f"⚠️  Warning: Could not load checkpoint: {e}")
+        return processed_ids
+
+    def load_existing_results(self):
+        """Load already processed results from the output file for scoring."""
+        existing_results = []
+        if self.resume and os.path.exists(self.output_path):
+            try:
+                with open(self.output_path, 'r') as f:
+                    for line in f:
+                        if line.strip():
+                            data = json.loads(line)
+                            # Extract the fields needed for scoring based on benchmark type
+                            if self.benchmark_name == "CRUX":
+                                result = {
+                                    "split": data.get("split"),
+                                    "question": data.get("question"),
+                                    "image_to_find": data.get("image_to_find"),
+                                    "prediction": data.get("parsed_prediction", ""),
+                                    "gt": data.get("gt", "")
+                                }
+                                existing_results.append(result)
+                            elif self.benchmark_name == "FCMR":
+                                result = {
+                                    "split": data.get("split"),
+                                    "anchor_num": data.get("anchor_num"),
+                                    "prediction": data.get("parsed_prediction", ""),
+                                    "gt": data.get("gt", "")
+                                }
+                                existing_results.append(result)
+                            elif self.benchmark_name == "VEGA":
+                                result = {
+                                    "split": data.get("split"),
+                                    "id": data.get("id"),
+                                    "truth_fig_idx": data.get("truth_fig_idx"),
+                                    "prediction": data.get("prediction", ""),
+                                    "gt": data.get("gt", "")
+                                }
+                                existing_results.append(result)
+                            # MMCR has different structure, handle separately if needed
+                print(f"✅ Loaded {len(existing_results)} existing results for scoring")
+            except Exception as e:
+                print(f"⚠️  Warning: Could not load existing results: {e}")
+        return existing_results
 
     def prepare_input(self, image_text_sequence, images, texts):
         """
@@ -313,12 +378,19 @@ class BenchmarkEvaluator:
 
         elif self.benchmark_name == "CRUX":
             samples = self.dataset.get_samples_by_split()
-            results = []
-            print(f"Evaluating {len(samples['natural_image']) + len(samples['video']) + len(samples['scientific_paper'])} samples for {self.benchmark_name}")
+
+            # Load already processed results if resuming
+            results = self.load_existing_results() if self.resume else []
+            processed_ids = self.get_processed_ids()
+
             for split, data in samples.items():
                 #if split == "scientific_paper":
                 #   continue
-                for item in tqdm(data, total=len(data)):
+                for item in tqdm(data, total=len(data), desc=f"{split}"):
+                    # Skip if already processed
+                    if item['id'] in processed_ids:
+                        continue
+
                     image_text_sequence = item["image_text_sequence"]
                     images = item["images"]
                     texts = item["texts"]
@@ -472,6 +544,7 @@ if __name__ == "__main__":
     parser.add_argument("--use_crux_model", action="store_true", help="Whether to use CRUX-specific model if applicable")
     parser.add_argument("--tensor_parallel_size", type=int, default=1, help="Tensor parallel size for VLLM")
     parser.add_argument("--device", type=str, default="0", help="Comma-separated list of GPU device numbers to use")
+    parser.add_argument("--resume", action="store_true", help="Resume from checkpoint if available")
     args = parser.parse_args()
     print(f"Evaluating {args.model_name_of_path} on {args.benchmark_name} benchmark")
     # Initialize model
@@ -487,30 +560,22 @@ if __name__ == "__main__":
         if args.tensor_parallel_size > 1:
             model = LLM(
                 model=args.model_name_of_path,
-                # max_model_len=32768,
-                max_model_len=16384,
-                limit_mm_per_prompt={"image": 24},
+                max_model_len=32768,
+                limit_mm_per_prompt={"image": 12},
                 tensor_parallel_size=args.tensor_parallel_size,
                 trust_remote_code=True,
-                max_num_seqs=4,
-                # max_num_seqs=8,
-                gpu_memory_utilization=0.9
+                max_num_seqs=1,  # Process one at a time due to long context
+                enforce_eager=False,
+                dtype=torch.bfloat16  # Use bf16 to reduce memory usage
+                # gpu_memory_utilization=0.9,  # Reduced to accommodate longer sequences
             )
-            # sampling_params = SamplingParams(max_tokens=32768, temperature=0.0)
-            sampling_params = SamplingParams(max_tokens=16384, temperature=0.0)
+            sampling_params = SamplingParams(
+                temperature=0.0,
+                max_tokens=args.max_new_tokens,
+            )  # Reasonable output length
         else:
-            model = LLM(
-                model=args.model_name_of_path,
-                limit_mm_per_prompt={"image": 24},
-                # max_model_len=32768,
-                max_model_len=16384,
-                max_num_seqs=4,
-                # max_num_seqs=8,
-                gpu_memory_utilization=0.9,
-                trust_remote_code=True,
-            )
-            # sampling_params = SamplingParams(max_tokens=32768, temperature=0.0)
-            sampling_params = SamplingParams(max_tokens=16384, temperature=0.0)
+            raise NotImplementedError("Single GPU mode with vLLM is not implemented. Use --tensor_parallel_size > 1 or run without --use_vllm")
+
         vlm = VLMInference(model=model, model_name_of_path=args.model_name_of_path, use_vllm=args.use_vllm, sampling_params=sampling_params, generate_kwargs=generate_kwargs)
     else:
         vlm = VLMInference(model=None, model_name_of_path=args.model_name_of_path, use_vllm=args.use_vllm, sampling_params=None, generate_kwargs=generate_kwargs)
@@ -520,7 +585,25 @@ if __name__ == "__main__":
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     prompt_type = "cot" if args.use_cot else "direct"
     model_name = os.path.basename(args.model_name_of_path.rstrip('/'))
-    output_path = os.path.join(args.output_dir, args.benchmark_name, model_name, f"{prompt_type}_{timestamp}.jsonl")
+
+    # If resuming, look for existing output file
+    if args.resume:
+        output_dir = os.path.join(args.output_dir, model_name)
+        if os.path.exists(output_dir):
+            # Find the most recent output file with matching prompt type
+            existing_files = [f for f in os.listdir(output_dir) if f.startswith(f"{prompt_type}_") and f.endswith(".jsonl")]
+            if existing_files:
+                # Use the most recent file
+                existing_files.sort(reverse=True)
+                output_path = os.path.join(output_dir, existing_files[0])
+                print(f"📂 Resuming from existing output: {output_path}")
+            else:
+                output_path = os.path.join(output_dir, f"{prompt_type}_{timestamp}.jsonl")
+        else:
+            output_path = os.path.join(output_dir, f"{prompt_type}_{timestamp}.jsonl")
+    else:
+        output_path = os.path.join(args.output_dir, model_name, f"{prompt_type}_{timestamp}.jsonl")
+
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     evaluator = BenchmarkEvaluator(
         benchmark_name=args.benchmark_name,
@@ -528,7 +611,8 @@ if __name__ == "__main__":
         output_path=output_path,
         use_cot=args.use_cot,
         vlm=vlm,
-        use_crux_model=args.use_crux_model
+        use_crux_model=args.use_crux_model,
+        resume=args.resume
     )
 
     # Run evaluation

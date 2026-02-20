@@ -11,14 +11,16 @@
 
 # InternVL-3.5 38B Model name
 # MODEL_NAME="InternVL3_5-38B-Pretrained"
-MODEL_NAME="InternVL3_5-38B-LoRA-merged-2000"
+# MODEL_NAME="InternVL3_5-38B-LoRA-merged-2000"
+# MODEL_NAME="InternVL3_5-38B-LoRA-merged-7000"
+MODEL_NAME="InternVL3_5-38B-LoRA-merged-26000"
 
 # Benchmarks to evaluate
 # BENCHMARKS="MMBench_DEV_EN OCRBench ChartQA DocVQA_VAL"
 # BENCHMARKS="MMBench_DEV_EN OCRBench MuirBench MMMU_DEV_VAL MMStar"
-BENCHMARKS="OCRBench MMMU_DEV_VAL"
+BENCHMARKS="MMBench_DEV_EN OCRBench MMAtar"
 
-export CUDA_VISIBLE_DEVICES=0
+export CUDA_VISIBLE_DEVICES=2,3
 
 # Create log directory
 LOG_DIR="./logs"

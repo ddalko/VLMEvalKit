@@ -75,7 +75,8 @@ def CQA_evaluate(golds, predictions):
     }, precisions, recalls, f1s
 
 
-with open("/workspace/outputs/CRUX/CRUX/internvl3_5_38b_2000/cot_20260214_181032.jsonl") as f:
+p = '/workspace/outputs/CRUX/internvl3_5_38b_7000/cot_20260220_050824.jsonl'
+with open(p) as f:
     results = [json.loads(line) for line in f]
 
 for split in ["natural_image", "video", "scientific_paper"]:
