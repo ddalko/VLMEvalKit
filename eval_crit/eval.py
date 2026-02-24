@@ -200,7 +200,7 @@ class VLMInference:
 
 
 class BenchmarkEvaluator:
-    def __init__(self, benchmark_name: str, model_name_of_path: str, output_path: str, use_cot: bool, vlm: VLMInference, use_crux_model: bool=False, resume: bool=True) -> None:
+    def __init__(self, benchmark_name: str, language: str, model_name_of_path: str, output_path: str, use_cot: bool, vlm: VLMInference, use_crux_model: bool=False, resume: bool=True) -> None:
         """
         Initialize benchmark dataset and config.
         """
@@ -221,7 +221,7 @@ class BenchmarkEvaluator:
             self.dataset = MMCR(use_original_format=False, image_in_front=True)
         if benchmark_name == "CRUX":
             from benchmark.crux import CRUX
-            self.dataset = CRUX(use_cot=self.use_cot, use_crux_model=use_crux_model)
+            self.dataset = CRUX(use_cot=self.use_cot, language=language)
         if benchmark_name == "VEGA":
             from benchmark.vega import VEGA
             self.dataset = VEGA()
@@ -535,9 +535,11 @@ if __name__ == "__main__":
     parser.add_argument("--model_name_of_path", type=str, required=True, help="Name/Path of the VLM model")
     parser.add_argument("--output_dir", type=str, required=True, help="Directory to save the output files")
     parser.add_argument("--benchmark_name", type=str, required=True, help="Name of the benchmark")
+    parser.add_argument("--language", type=str, choices=["en", "ko"], required=True, default="en", help="Language of the benchmark")
     parser.add_argument("--do_sample", action="store_true", help="Whether to use sampling in generation")
     parser.add_argument("--temperature", type=float, default=1.0, help="Temperature for sampling")
     parser.add_argument("--use_cache", action="store_true", help="Whether to use cache during generation")
+    parser.add_argument("--use_train_set", action="store_true", help="Whether to use the training set for evaluation (if applicable, e.g. for CRUX)", default=False)
     parser.add_argument("--max_new_tokens", type=int, default=256, help="Maximum new tokens to generate")
     parser.add_argument("--use_vllm", action="store_true", help="Whether to use VLLM for generation")
     parser.add_argument("--use_cot", action="store_true", help="Whether to use Chain-of-Thought prompting if applicable")
@@ -561,7 +563,8 @@ if __name__ == "__main__":
             model = LLM(
                 model=args.model_name_of_path,
                 max_model_len=32768,
-                limit_mm_per_prompt={"image": 12},
+                # max_model_len=40960,  # Increase max model length to accommodate longer contexts
+                limit_mm_per_prompt={"image": 24},
                 tensor_parallel_size=args.tensor_parallel_size,
                 trust_remote_code=True,
                 max_num_seqs=1,  # Process one at a time due to long context
@@ -607,6 +610,8 @@ if __name__ == "__main__":
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     evaluator = BenchmarkEvaluator(
         benchmark_name=args.benchmark_name,
+        language=args.language,
+        # use_train_set=args.use_train_set,
         model_name_of_path=args.model_name_of_path,
         output_path=output_path,
         use_cot=args.use_cot,

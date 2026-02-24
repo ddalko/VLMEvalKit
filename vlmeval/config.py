@@ -1058,7 +1058,13 @@ internvl3_5 = {
         InternVLChat, model_path="/workspace/snapshot/internvl3_5_38b_7000", version="V2.0", system_prompt="You are InternVL, a versatile multimodal large language model."
     ),
     "InternVL3_5-38B-LoRA-merged-26000": partial(
-        InternVLChat, model_path="/workspace/snapshot/internvl3_5_38b_26000", version="V2.0", system_prompt="You are InternVL, a versatile multimodal large language model."
+        InternVLChat, model_path="/workspace/snapshot/260210_38b_LoRA_sft_stage2_only_full/checkpoint-26000-merged-gemini", version="V2.0", system_prompt="You are InternVL, a versatile multimodal large language model."
+    ),
+    "InternVL3_5-38B-LoRA-merged-30000": partial(
+        InternVLChat, model_path="/workspace/snapshot/260210_38b_LoRA_sft_stage2_only_full/checkpoint-30000-merged-gemini", version="V2.0", system_prompt="You are InternVL, a versatile multimodal large language model."
+    ),
+    "InternVL3_5-38B-LoRA-crit-300": partial(
+        InternVLChat, model_path="/workspace/snapshot/internvl3_5_38b_crit_300", version="V2.0", system_prompt="You are InternVL, a versatile multimodal large language model."
     ),
     "InternVL3_5-241B-A28B": partial(
         InternVLChat, model_path="OpenGVLab/InternVL3_5-241B-A28B", version="V2.0"

@@ -14,11 +14,19 @@
 # MODEL_NAME="InternVL3_5-38B-LoRA-merged-2000"
 # MODEL_NAME="InternVL3_5-38B-LoRA-merged-7000"
 MODEL_NAME="InternVL3_5-38B-LoRA-merged-26000"
+# MODEL_NAME="InternVL3_5-38B-LoRA-merged-30000"
+
+# MODEL_NAME="InternVL3_5-38B-LoRA-crit-300"
 
 # Benchmarks to evaluate
 # BENCHMARKS="MMBench_DEV_EN OCRBench ChartQA DocVQA_VAL"
 # BENCHMARKS="MMBench_DEV_EN OCRBench MuirBench MMMU_DEV_VAL MMStar"
-BENCHMARKS="MMBench_DEV_EN OCRBench MMAtar"
+# BENCHMARKS="MMBench_DEV_EN OCRBench MUIRBench MMStar BLINK"
+# BENCHMARKS="BLINK"
+
+# Comparison of OCR, chart, and document understanding performance.
+# BENCHMARKS="AI2D_TEST ChartQA_TEST TextVQA_VAL DocVQA_TEST InfoVQA_TEST OCRBench SEEDBench2_Plus CharXiv_descriptive_val CharXiv_reasoning_val VCR_EN_EASY_ALL"
+BENCHMARKS="ChartQA_TEST TextVQA_VAL DocVQA_TEST InfoVQA_TEST OCRBench SEEDBench2_Plus CharXiv_descriptive_val CharXiv_reasoning_val VCR_EN_EASY_ALL"
 
 export CUDA_VISIBLE_DEVICES=2,3
 

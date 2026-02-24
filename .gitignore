@@ -223,3 +223,6 @@ data/
 
 .devcontainer/
 .dockerignore
+
+Mantis/
+snapshot/

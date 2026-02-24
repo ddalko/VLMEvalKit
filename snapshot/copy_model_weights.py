@@ -12,10 +12,13 @@ from pathlib import Path
 REMOTE_USER = "ubuntu"
 REMOTE_HOST = "3.39.51.180"
 SSH_KEY = "/workspace/snapshot/kait-gpu-0003-ed.pem"
-# REMOTE_DIR = "/fsx/VLM/internvl3_5/code/InternVL-debug/internvl_chat_gpt_oss/work_dirs/260210_38b_LoRA_sft_stage2_only_full/260210_38b_LoRA_sft_stage2_only_full/checkpoint-26000"
-REMOTE_DIR = "/fsx/VLM/internvl3_5/code/InternVL-debug/internvl_chat_gpt_oss/work_dirs/260205_sft_stage_2_only/260205_sft_stage_2_only_full"
-# LOCAL_DIR = "/workspace/snapshot/260210_38b_LoRA_sft_stage2_only_full/checkpoint-26000"
-LOCAL_DIR = "/workspace/snapshot/260205_8b_sft_stage_2_only"
+CHECKPOINT_STEP = "checkpoint-300"
+# REMOTE_DIR = f"/fsx/VLM/internvl3_5/code/InternVL-debug/internvl_chat_gpt_oss/work_dirs/260210_38b_LoRA_sft_stage2_only_full/260210_38b_LoRA_sft_stage2_only_full/{CHECKPOINT_STEP}"
+# LOCAL_DIR = f"/workspace/snapshot/260222_38b_LoRA_sft_crit_mantis/{CHECKPOINT_STEP}"
+# REMOTE_DIR = f"/fsx/VLM/internvl3_5/code/InternVL-debug/internvl_chat_gpt_oss/work_dirs/260223_38b_LoRA_sft_crit_mantis/260223_38b_LoRA_sft_crit_mantis/{CHECKPOINT_STEP}"
+# LOCAL_DIR = f"/workspace/snapshot/260223_38b_LoRA_sft_crit_mantis/{CHECKPOINT_STEP}"
+REMOTE_DIR=f"/fsx/VLM/internvl3_5/code/InternVL-debug/internvl_chat_gpt_oss/work_dirs/260224_38b_LoRA_sft_crit_mantis_only_en/260224_38b_LoRA_sft_crit_mantis_only_en/{CHECKPOINT_STEP}"
+LOCAL_DIR = f"/workspace/snapshot/260224_38b_LoRA_sft_crit_mantis_only_en/{CHECKPOINT_STEP}"
 
 # Files to include (model weights and configs only)
 INCLUDE_PATTERNS = [

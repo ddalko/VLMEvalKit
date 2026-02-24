@@ -74,8 +74,30 @@ def CQA_evaluate(golds, predictions):
         "F1": f1
     }, precisions, recalls, f1s
 
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_26000/cot_20260220_072941.jsonl'
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_30000/cot_20260221_053808.jsonl'
 
-p = '/workspace/outputs/CRUX/internvl3_5_38b_7000/cot_20260220_050824.jsonl'
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_500/cot_20260222_034828.jsonl'
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_600/cot_20260222_054529.jsonl'
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_700/cot_20260222_060947.jsonl'
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_800/cot_20260222_063630.jsonl'
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_900/cot_20260222_070207.jsonl'
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_900/cot_20260222_070207.jsonl'
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_1000/cot_20260222_080109.jsonl'
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_1100/cot_20260222_090051.jsonl'
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_100/cot_20260222_130038.jsonl'
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_200/cot_20260222_143217.jsonl'
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_300/cot_20260222_235159.jsonl'
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_1100/cot_20260222_090051.jsonl'
+p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_1100/cot_20260222_090051.jsonl'
+
+# LoRA rank 32
+# p = '/workspace/outputs/CRUX/internvl3_5_38b_crit_1100/cot_20260223_032540.jsonl'
+
+# p = '/workspace/outputs/CRUX/test/500.jsonl'
+# p = '/workspace/outputs/CRUX/test/600.jsonl'
+# p = '/workspace/outputs/CRUX/test/700.jsonl'
+# p = '/workspace/outputs/CRUX/test/800.jsonl'
 with open(p) as f:
     results = [json.loads(line) for line in f]
 

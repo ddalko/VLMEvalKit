@@ -8,12 +8,14 @@ from peft import LoraConfig, get_peft_model
 # 1. SETUP PATHS & ARGS (CHANGE THESE)
 # ==========================================
 BASE_MODEL_PATH = "OpenGVLab/InternVL3_5-38B-Pretrained"
-CHECKPOINT_PATH = "/workspace/snapshot/260210_38b_LoRA_sft_stage2_only_full/checkpoint-7000"
+# CHECKPOINT_PATH = "/workspace/snapshot/260222_38b_LoRA_sft_crit_mantis/checkpoint-1200"
+# CHECKPOINT_PATH = f"/workspace/snapshot/260223_38b_LoRA_sft_crit_mantis/checkpoint-1100"
+CHECKPOINT_PATH = f"/workspace/snapshot/260224_38b_LoRA_sft_crit_mantis_only_en/checkpoint-300"
 OUTPUT_PATH = f"{CHECKPOINT_PATH}-merged-gemini"
 
 class Args:
-    use_backbone_lora = 128
-    use_llm_lora = 128
+    use_backbone_lora = 32
+    use_llm_lora = 32
 
 args = Args()
 

@@ -160,7 +160,21 @@ class InternVL:
             if sampling_params is None:
                 sampling_params = SamplingParams(max_tokens=16384, temperature=0.0)
 
-            outputs = self.model.generate([vllm_input], sampling_params=sampling_params)
+            try:
+                outputs = self.model.generate([vllm_input], sampling_params=sampling_params)
+            except ValueError as e:
+                if "is longer than the maximum model length" in str(e):
+                    print(f"\n[Warning] 샘플 길이 초과로 스킵합니다. Error: {e}")
+                    class DummyOutput:
+                        class DummyText:
+                            text = ""
+                        outputs = [DummyText()]
+
+                    outputs = [DummyOutput()]
+                else:
+                    # 다른 ValueError면 그대로 발생시킴
+                    raise e
+
             return outputs[0].outputs[0].text.strip()
 
         else:
