@@ -3,13 +3,13 @@ import pandas as pd
 import json
 
 class CRUX():
-    def __init__(self, use_cot=True, use_train_set=False, language="en", mode="both") -> None:
+    def __init__(self, use_cot=True, use_crux_model=True, mode="both") -> None:
         if use_cot:
             self.task_prompt = "Based on the provided images and text context, answer the question step by step. After explaining your reasoning, output the final answer in the format 'Final Answer: <your answer>' where <your answer> is a single word or phrase."
             '''
                 self.task_prompt = """
-                Based on the provided images and text context, answer the question step by step.
-                Identify which image(s), figure(s), or table(s) contain the information needed to answer the question. Use the format 'image N', 'figure N', or 'table N' to refer to them.
+                Based on the provided images and text context, answer the question step by step. 
+                Identify which image(s), figure(s), or table(s) contain the information needed to answer the question. Use the format 'image N', 'figure N', or 'table N' to refer to them. 
                 If multiple images/figures/tables are needed, list them all separated by commas.
                 (for example: Reference Image: image 2 or Reference Image: figure 1, table 3).
                 After explaining your reasoning, output the final results in the following format:
@@ -22,50 +22,30 @@ class CRUX():
         else:
             self.task_prompt = "Based on the provided images and text context, answer the question using a single word or phrase."
 
+        self.root_dir = os.getenv("CRUX_DATA_DIR", "/fsx/VLM/shared/data/raw/CRIT")
+        eval_json_dir = os.path.join(self.root_dir, "eval")
+        self.natural_image_path = os.path.join(eval_json_dir, "natural_image_benchmark_total_for_eval_refined.json")
+        self.video_path = os.path.join(eval_json_dir, "video_benchmark_total_for_eval_refined.json")
+        self.scientific_paper_path = os.path.join(eval_json_dir, "scientific_paper_benchmark_total_for_eval_refined.json")
+        self.mode = mode
+        
         self.dataset_split = {
             "natural_image": [],
             "video": [],
             "scientific_paper": []
-        }
-
-        self.root_dir = os.getenv("CRUX_DATA_DIR", "/workspace/data/CRIT")
-        if language == "ko":
-            eval_json_dir = os.path.join(self.root_dir, "eval_ko")
-            self.natural_image_path = os.path.join(eval_json_dir, "scientific_paper_benchmark_final.json")
-            self.video_path = os.path.join(eval_json_dir, "scientific_paper_benchmark_final.json")
-            self.scientific_paper_path = os.path.join(eval_json_dir, "video_benchmark_final.json")
-            with open(self.natural_image_path, 'r') as f:
-                self.dataset_split["natural_image"] = json.load(f)
-                for item in self.dataset_split["natural_image"]:
-                    item["answer"] = item.pop("translated_answer")
-                    item["question"] = item.pop("translated_question")
-                    item["context"] = item.pop("translated_context")
-        elif language == "en" and not use_train_set:
-            eval_json_dir = os.path.join(self.root_dir, "eval")
-            self.natural_image_path = os.path.join(eval_json_dir, "natural_image_benchmark_total_for_eval_refined.json")
-            # self.video_path = os.path.join(eval_json_dir, "video_benchmark_total_for_eval_refined.json")
-            # self.scientific_paper_path = os.path.join(eval_json_dir, "scientific_paper_benchmark_total_for_eval_refined.json")
-            with open(self.natural_image_path, 'r') as f:
-                self.dataset_split["natural_image"] = json.load(f)
-            # with open(self.video_path, 'r') as f:
-            #     self.dataset_split["video"] = json.load(f)
-            # with open(self.scientific_paper_path, 'r') as f:
-            #     self.dataset_split["scientific_paper"] = json.load(f)
-        elif language == "en" and use_train_set:
-            eval_json_dir = os.path.join(self.root_dir, "train")
-            self.natural_image_path = os.path.join(eval_json_dir, "gqa_train_final_data_cot.jsonl")
-            
-            with open(self.natural_image_path, 'r') as f:
-                self.dataset_split["natural_image"] = json.load(f)
-        else:
-            raise ValueError(f"Unsupported language: {language}")
-
-        self.mode = mode
+        }       
+        
+        with open(self.natural_image_path, 'r') as f:
+            self.dataset_split["natural_image"] = json.load(f)
+        with open(self.video_path, 'r') as f:
+            self.dataset_split["video"] = json.load(f)
+        with open(self.scientific_paper_path, 'r') as f:
+            self.dataset_split["scientific_paper"] = json.load(f)
 
         self.image_dir = {
             "natural_image": self.root_dir,
-            "video": self.root_dir,
-            "scientific_paper": self.root_dir
+            "video": os.path.join(self.root_dir, "ActivityNet-Captions/"),
+            "scientific_paper": os.path.join(self.root_dir, "spiqa/train_val/")
         }
 
     def get_samples_by_split(self):
@@ -109,8 +89,8 @@ class CRUX():
                         texts.append(context[i])
                 image_text_sequence.append('text')
                 texts.append(f"\n\n{self.task_prompt}\nQuestion: {question}")
-
-
+                            
+                            
                 # ------------------------------------------------------
                 # MODE = IMAGE ONLY
                 # Keep image list, remove text
@@ -129,8 +109,8 @@ class CRUX():
                     texts = [full_text]
                     image_text_sequence = ["text"]
                     images = []  # no images at all
-
-
+                    
+                    
                 converted_samples[split].append({
                     "image_text_sequence": image_text_sequence,
                     "images": images,
@@ -140,5 +120,5 @@ class CRUX():
                     "id": item["id"],
                     "image_to_find": image_to_find
                 })
-
+                
         return converted_samples

@@ -7,13 +7,11 @@ import re
 import string
 import unicodedata
 import numpy as np
-import torch
 
-#from rouge import Rouge
+#from rouge import Rouge 
 #import nltk
 #from nltk.translate.bleu_score import SmoothingFunction, sentence_bleu
-from vllm import LLM, SamplingParams
-from transformers import AutoTokenizer
+#from vllm import LLM, SamplingParams
 
 def normalize_answer(s: str) -> str:
     """Lowercase, remove punctuation/articles/extra whitespace."""
@@ -80,8 +78,8 @@ def CQA_evaluate(golds, predictions):
         #"Recall": r,
         "F1": f1
     }, precisions, recalls, f1s
-
-
+    
+    
 def bleu_score(reference,candidate):
 
     reference = reference.split()
@@ -110,7 +108,7 @@ def extract_picture_numbers(text):
 
 def show_score(results):
     rouge = Rouge()
-
+    
     rl,pic_count,bleu = 0,0,0
     for sample in results:
         response = sample['prediction']
@@ -131,9 +129,9 @@ def show_score(results):
     print('ROUGE-L:',rl/len(results))
     print('BLEU:',bleu/len(results))
     print('Picture acc:',pic_count/len(results))
-
+    
     return rl/len(results), bleu/len(results), pic_count/len(results)
-
+    
 class VLMInference:
     def __init__(self, model, model_name_of_path: str, use_vllm=False, sampling_params=None, generate_kwargs={}) -> None:
         """
@@ -149,10 +147,7 @@ class VLMInference:
         elif 'internvl' in model_name_of_path.lower():
             from vlm.internvl import InternVL
             print("Loading InternVL model...")
-            if use_vllm:
-                self.model = InternVL(model=model, model_path=model_name_of_path, use_vllm=use_vllm)
-            else:
-                self.model = InternVL(model_path=model_name_of_path, use_vllm=use_vllm)
+            self.model = InternVL(model_path=model_name_of_path)
         elif 'idefics' in model_name_of_path.lower():
             from vlm.idefics2 import Idefics2
             print("Loading Idefics2 model...")
@@ -185,7 +180,7 @@ class VLMInference:
                 self.model = LLaVAOneVision(model=model, model_path=model_name_of_path, use_vllm=use_vllm, interleaved_visuals=True)
             else:
                 self.model = LLaVAOneVision(model_path=model_name_of_path, use_vllm=use_vllm, interleaved_visuals=True)
-
+            
         self.generate_kwargs = generate_kwargs
 
     def generate(self, prepared_input):
@@ -200,14 +195,13 @@ class VLMInference:
 
 
 class BenchmarkEvaluator:
-    def __init__(self, benchmark_name: str, language: str, model_name_of_path: str, output_path: str, use_cot: bool, vlm: VLMInference, use_crux_model: bool=False, resume: bool=True) -> None:
+    def __init__(self, benchmark_name: str, model_name_of_path: str, use_cot: bool, vlm: VLMInference, use_crux_model: bool=False, output_dir: str=None) -> None:
         """
         Initialize benchmark dataset and config.
         """
         self.benchmark_name = benchmark_name
         self.vlm = vlm
         self.use_cot = use_cot  # Assuming we want to use CoT for all benchmarks here
-        self.resume = resume
         if use_cot:
             prompt_type = "cot"
         else:
@@ -218,74 +212,17 @@ class BenchmarkEvaluator:
         if benchmark_name == "MMCR":
             from benchmark.mmcr import MMCR
             print("Currently only supports MMCR with use_original_format=False and image_in_front=True")
-            self.dataset = MMCR(use_original_format=False, image_in_front=True)
+            self.dataset = MMCR(use_original_format=False, image_in_front=True)     
         if benchmark_name == "CRUX":
             from benchmark.crux import CRUX
-            self.dataset = CRUX(use_cot=self.use_cot, language=language)
+            self.dataset = CRUX(use_cot=self.use_cot, use_crux_model=use_crux_model) 
         if benchmark_name == "VEGA":
             from benchmark.vega import VEGA
             self.dataset = VEGA()
-
-        self.output_path = output_path
-
-    def get_processed_ids(self):
-        """Load IDs of already processed samples from the output file."""
-        processed_ids = set()
-        if self.resume and os.path.exists(self.output_path):
-            print(f"📂 Loading checkpoint from: {self.output_path}")
-            try:
-                with open(self.output_path, 'r') as f:
-                    for line in f:
-                        if line.strip():
-                            data = json.loads(line)
-                            if 'id' in data:
-                                processed_ids.add(data['id'])
-                print(f"✅ Found {len(processed_ids)} already processed samples")
-            except Exception as e:
-                print(f"⚠️  Warning: Could not load checkpoint: {e}")
-        return processed_ids
-
-    def load_existing_results(self):
-        """Load already processed results from the output file for scoring."""
-        existing_results = []
-        if self.resume and os.path.exists(self.output_path):
-            try:
-                with open(self.output_path, 'r') as f:
-                    for line in f:
-                        if line.strip():
-                            data = json.loads(line)
-                            # Extract the fields needed for scoring based on benchmark type
-                            if self.benchmark_name == "CRUX":
-                                result = {
-                                    "split": data.get("split"),
-                                    "question": data.get("question"),
-                                    "image_to_find": data.get("image_to_find"),
-                                    "prediction": data.get("parsed_prediction", ""),
-                                    "gt": data.get("gt", "")
-                                }
-                                existing_results.append(result)
-                            elif self.benchmark_name == "FCMR":
-                                result = {
-                                    "split": data.get("split"),
-                                    "anchor_num": data.get("anchor_num"),
-                                    "prediction": data.get("parsed_prediction", ""),
-                                    "gt": data.get("gt", "")
-                                }
-                                existing_results.append(result)
-                            elif self.benchmark_name == "VEGA":
-                                result = {
-                                    "split": data.get("split"),
-                                    "id": data.get("id"),
-                                    "truth_fig_idx": data.get("truth_fig_idx"),
-                                    "prediction": data.get("prediction", ""),
-                                    "gt": data.get("gt", "")
-                                }
-                                existing_results.append(result)
-                            # MMCR has different structure, handle separately if needed
-                print(f"✅ Loaded {len(existing_results)} existing results for scoring")
-            except Exception as e:
-                print(f"⚠️  Warning: Could not load existing results: {e}")
-        return existing_results
+        
+        if output_dir:
+            self.output_path = f"{output_dir}/{benchmark_name}/{model_name_of_path.split('/')[-1] if '/' in model_name_of_path else model_name_of_path.replace('/', '_')}/{prompt_type}_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}.jsonl"
+        os.makedirs(os.path.dirname(self.output_path), exist_ok=True)
 
     def prepare_input(self, image_text_sequence, images, texts):
         """
@@ -347,7 +284,7 @@ class BenchmarkEvaluator:
                     }
                     with open(self.output_path, 'a') as f:
                         f.write(json.dumps(result) + "\n")
-
+                        
         elif self.benchmark_name == "MMCR":
             samples = self.dataset.get_samples_circular_eval()
             results = {}
@@ -375,22 +312,15 @@ class BenchmarkEvaluator:
                     }
                     with open(self.output_path, 'a') as f:
                         f.write(json.dumps(result) + "\n")
-
+                        
         elif self.benchmark_name == "CRUX":
             samples = self.dataset.get_samples_by_split()
-
-            # Load already processed results if resuming
-            results = self.load_existing_results() if self.resume else []
-            processed_ids = self.get_processed_ids()
-
+            results = []
+            print(f"Evaluating {len(samples['natural_image']) + len(samples['video']) + len(samples['scientific_paper'])} samples for {self.benchmark_name}")
             for split, data in samples.items():
                 #if split == "scientific_paper":
                 #   continue
-                for item in tqdm(data, total=len(data), desc=f"{split}"):
-                    # Skip if already processed
-                    if item['id'] in processed_ids:
-                        continue
-
+                for item in tqdm(data, total=len(data)):
                     image_text_sequence = item["image_text_sequence"]
                     images = item["images"]
                     texts = item["texts"]
@@ -456,7 +386,7 @@ class BenchmarkEvaluator:
                     }
                     with open(self.output_path, 'a') as f:
                         f.write(json.dumps(result) + "\n")
-
+                    
         return results
 
     def calculate_score(self, results):
@@ -466,7 +396,7 @@ class BenchmarkEvaluator:
         if self.benchmark_name == "FCMR":
             for split in ["easy", "medium", "hard"]:
                 split_results = [r for r in results if r["split"] == split]
-
+                
                 correct = sum(1 for r in split_results if r["prediction"].split('The answer is:')[-1].strip().lower().replace(" ", "").replace(".", "") == r["gt"].strip().lower().replace(" ", ""))
                 total = len(split_results)
                 accuracy = correct / total if total > 0 else 0
@@ -475,7 +405,7 @@ class BenchmarkEvaluator:
             overall_total = len(results)
             overall_accuracy = overall_correct / overall_total if overall_total > 0 else 0
             return overall_accuracy
-
+        
         elif self.benchmark_name == "MMCR":
             # Circular evaluation: if all predictions for the base index are correct, count as correct
             correct_base_indices = 0
@@ -518,35 +448,32 @@ class BenchmarkEvaluator:
             scores, _, _, _ = CQA_evaluate(golds, predictions)
             print(f"Overall Scores: {scores}")
             return scores["F1"]
-
+        
         elif self.benchmark_name == "VEGA":
             scores = {}
             for split in ["iitc_4k", "iitc_8k"]:
                 split_results = [r for r in results if r["split"] == split]
                 rl, bleu, pic_acc = show_score(split_results)
                 scores[split] = {"ROUGE-L": rl, "BLEU": bleu, "Picture Acc": pic_acc}
-
+                
             return scores
-
+                    
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Vision-Language Model Benchmark Evaluation")
     parser.add_argument("--model_name_of_path", type=str, required=True, help="Name/Path of the VLM model")
-    parser.add_argument("--output_dir", type=str, required=True, help="Directory to save the output files")
     parser.add_argument("--benchmark_name", type=str, required=True, help="Name of the benchmark")
-    parser.add_argument("--language", type=str, choices=["en", "ko"], required=True, default="en", help="Language of the benchmark")
     parser.add_argument("--do_sample", action="store_true", help="Whether to use sampling in generation")
     parser.add_argument("--temperature", type=float, default=1.0, help="Temperature for sampling")
     parser.add_argument("--use_cache", action="store_true", help="Whether to use cache during generation")
-    parser.add_argument("--use_train_set", action="store_true", help="Whether to use the training set for evaluation (if applicable, e.g. for CRUX)", default=False)
     parser.add_argument("--max_new_tokens", type=int, default=256, help="Maximum new tokens to generate")
     parser.add_argument("--use_vllm", action="store_true", help="Whether to use VLLM for generation")
     parser.add_argument("--use_cot", action="store_true", help="Whether to use Chain-of-Thought prompting if applicable")
     parser.add_argument("--use_crux_model", action="store_true", help="Whether to use CRUX-specific model if applicable")
     parser.add_argument("--tensor_parallel_size", type=int, default=1, help="Tensor parallel size for VLLM")
     parser.add_argument("--device", type=str, default="0", help="Comma-separated list of GPU device numbers to use")
-    parser.add_argument("--resume", action="store_true", help="Resume from checkpoint if available")
+    parser.add_argument("--output_dir", type=str, default=None, help="Base directory for output files (default: /home/joonyeongs/data/outputs)")
     args = parser.parse_args()
     print(f"Evaluating {args.model_name_of_path} on {args.benchmark_name} benchmark")
     # Initialize model
@@ -559,65 +486,40 @@ if __name__ == "__main__":
     if args.use_crux_model and 'crux' not in args.model_name_of_path.lower():
         raise ValueError("use_crux_model is set to True but the model_name_of_path does not indicate a CRUX-specific model.")
     if args.use_vllm:
+        print(f"use VLLM with tensor parallelism: {args.tensor_parallel_size}")
         if args.tensor_parallel_size > 1:
             model = LLM(
                 model=args.model_name_of_path,
-                max_model_len=32768,
-                # max_model_len=40960,  # Increase max model length to accommodate longer contexts
-                limit_mm_per_prompt={"image": 24},
+                max_model_len=16384,
+                limit_mm_per_prompt={"image": 30},
                 tensor_parallel_size=args.tensor_parallel_size,
                 trust_remote_code=True,
-                max_num_seqs=1,  # Process one at a time due to long context
-                enforce_eager=False,
-                dtype=torch.bfloat16  # Use bf16 to reduce memory usage
-                # gpu_memory_utilization=0.9,  # Reduced to accommodate longer sequences
+                max_num_seqs=4,
+                gpu_memory_utilization=0.9
             )
-            sampling_params = SamplingParams(
-                temperature=0.0,
-                max_tokens=args.max_new_tokens,
-            )  # Reasonable output length
+            sampling_params = SamplingParams(max_tokens=32768, temperature=0.0)
         else:
-            raise NotImplementedError("Single GPU mode with vLLM is not implemented. Use --tensor_parallel_size > 1 or run without --use_vllm")
-
+            model = LLM(
+                model=args.model_name_of_path,
+                limit_mm_per_prompt={"image": 30},
+                max_model_len=16384,
+                max_num_seqs=4,
+                gpu_memory_utilization=0.9,
+                trust_remote_code=True,
+            )
+            sampling_params = SamplingParams(max_tokens=32768, temperature=0.0)
         vlm = VLMInference(model=model, model_name_of_path=args.model_name_of_path, use_vllm=args.use_vllm, sampling_params=sampling_params, generate_kwargs=generate_kwargs)
     else:
         vlm = VLMInference(model=None, model_name_of_path=args.model_name_of_path, use_vllm=args.use_vllm, sampling_params=None, generate_kwargs=generate_kwargs)
     print(f"vlm model: {vlm}")
     # Initialize evaluator
-    # Generate output path with timestamp
-    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    prompt_type = "cot" if args.use_cot else "direct"
-    model_name = os.path.basename(args.model_name_of_path.rstrip('/'))
-
-    # If resuming, look for existing output file
-    if args.resume:
-        output_dir = os.path.join(args.output_dir, model_name)
-        if os.path.exists(output_dir):
-            # Find the most recent output file with matching prompt type
-            existing_files = [f for f in os.listdir(output_dir) if f.startswith(f"{prompt_type}_") and f.endswith(".jsonl")]
-            if existing_files:
-                # Use the most recent file
-                existing_files.sort(reverse=True)
-                output_path = os.path.join(output_dir, existing_files[0])
-                print(f"📂 Resuming from existing output: {output_path}")
-            else:
-                output_path = os.path.join(output_dir, f"{prompt_type}_{timestamp}.jsonl")
-        else:
-            output_path = os.path.join(output_dir, f"{prompt_type}_{timestamp}.jsonl")
-    else:
-        output_path = os.path.join(args.output_dir, model_name, f"{prompt_type}_{timestamp}.jsonl")
-
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
     evaluator = BenchmarkEvaluator(
         benchmark_name=args.benchmark_name,
-        language=args.language,
-        # use_train_set=args.use_train_set,
         model_name_of_path=args.model_name_of_path,
-        output_path=output_path,
         use_cot=args.use_cot,
         vlm=vlm,
         use_crux_model=args.use_crux_model,
-        resume=args.resume
+        output_dir=args.output_dir
     )
 
     # Run evaluation

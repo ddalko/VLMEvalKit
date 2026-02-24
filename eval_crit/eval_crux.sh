@@ -1,48 +1,15 @@
 #!/bin/bash
 
 # Output directory configuration
-OUTPUT_DIR="/workspace/outputs"
-#MODEL_NAME="/workspace/snapshot/internvl3_5_38b_7000"
-# MODEL_NAME="/workspace/snapshot/internvl3_5_38b_26000"
-# MODEL_NAME="/workspace/snapshot/internvl3_5_38b_30000"
-# MODEL_NAME="/workspace/snapshot/internvl3_5_38b_crit_500"
-# MODEL_NAME="/workspace/snapshot/internvl3_5_38b_crit_600"
-# MODEL_NAME="/workspace/snapshot/internvl3_5_38b_crit_700"
-# MODEL_NAME="/workspace/snapshot/internvl3_5_38b_crit_800"
-# MODEL_NAME="/workspace/snapshot/internvl3_5_38b_crit_900"
-# MODEL_NAME="/workspace/snapshot/internvl3_5_38b_crit_1000"
-# MODEL_NAME="/workspace/snapshot/internvl3_5_38b_crit_1100"
-# MODEL_NAME="/workspace/snapshot/internvl3_5_38b_crit_100"
-# MODEL_NAME="/workspace/snapshot/internvl3_5_38b_crit_200"
-# MODEL_NAME="/workspace/snapshot/internvl3_5_38b_crit_300"
-# MODEL_NAME="/workspace/snapshot/internvl3_5_38b_crit_1100"
-# MODEL_NAME="OpenGVLab/InternVL3_5-38B-Pretrained"
+OUTPUT_DIR="/fsx/VLM/internvl3_5/code/VLMEvalKit/outputs"
+# MODEL_NAME="/fsx/VLM/internvl3_5/code/InternVL-debug/internvl_chat_gpt_oss/work_dirs/crit_internvl3_5_8b_sft/en_system_prompt_16k/checkpoint-438"
+MODL_NAME="/fsx/VLM/internvl3_5/code/InternVL-debug/internvl_chat_gpt_oss/work_dirs/InternVL3.5-38B-CRIT/260129/checkpoint-329"
 
-# Eng only
-MODEL_NAME="/workspace/snapshot/internvl3_5_38b_crit_en_300"
-
-export CUDA_VISIBLE_DEVICES=2,3
-
-CUDA_VISIBLE_DEVICES=2,3 python eval.py \
+CUDA_VISIBLE_DEVICES=0 python eval.py \
     --benchmark_name CRUX \
-    --language en \
-    --model_name_of_path ${MODEL_NAME} \
-    --output_dir ${OUTPUT_DIR}/CRUX/ \
+    --model_name_or_path ${MODEL_NAME} \
     --temperature 0 \
     --max_new_tokens 1024 \
     --use_cache \
     --use_cot \
-    --use_vllm \
-    --tensor_parallel_size 2
-
-# CUDA_VISIBLE_DEVICES=2,3 python eval.py \
-#     --benchmark_name CRUX \
-#     --model_name_of_path ${MODEL_NAME} \
-#     --output_dir ${OUTPUT_DIR}/CRUX/ \
-#     --temperature 0 \
-#     --max_new_tokens 1024 \
-#     --use_cache \
-#     --use_cot
-
-echo "Evaluation completed!"
-echo "Results saved in: ${OUTPUT_DIR}/CRUX/"
+    --output_dir ${OUTPUT_DIR}

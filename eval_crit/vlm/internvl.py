@@ -86,34 +86,38 @@ def load_image(image_file, input_size=448, max_num=12):
 
 # ===== Wrapper Class =====
 class InternVL:
-    def __init__(self, model=None, model_path: str = "OpenGVLab/InternVL2_5-8B", use_vllm: bool = False) -> None:
+    def __init__(self, model_path: str = "OpenGVLab/InternVL2_5-8B") -> None:
         """InternVL wrapper (API-compatible with LLaVAOneVision)."""
 
-        self.use_vllm = use_vllm
+        self.model = AutoModel.from_pretrained(
+            model_path,
+            torch_dtype=torch.bfloat16,
+            low_cpu_mem_usage=True,
+            use_flash_attn=True,
+            trust_remote_code=True
+        ).eval().cuda()
 
-        if use_vllm and model is not None:
-            # Use the pre-initialized vLLM model with tensor parallelism
-            print("Using vLLM model for InternVL inference")
-            self.model = model
-            self.tokenizer = None  # vLLM handles tokenization internally
-        else:
-            # Standard HuggingFace loading (loads model on single GPU)
-            print("Loading InternVL with standard HuggingFace (single GPU)")
-            self.model = AutoModel.from_pretrained(
-                model_path,
-                torch_dtype=torch.bfloat16,
-                low_cpu_mem_usage=False,
-                use_flash_attn=True,
-                trust_remote_code=True
-            ).eval().cuda()
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            model_path, trust_remote_code=True, use_fast=False
+        )
 
-            self.tokenizer = AutoTokenizer.from_pretrained(
-                model_path, trust_remote_code=True, use_fast=False
+        # Check if this is a pretrained model (not fine-tuned) - case insensitive
+        self.is_pretrained = model_path.lower().find("pretrained") >= 0
+        
+        # Add repetition penalty only for pretrained models to prevent infinite loops
+        if self.is_pretrained:
+            print(f"[INFO] Pretrained model detected: {model_path}")
+            print(f"[INFO] Applying repetition_penalty=1.05 and no_repeat_ngram_size=3")
+            self.generation_config = dict(
+                max_new_tokens=512, 
+                do_sample=False,
+                repetition_penalty=1.05,  # Prevent repetitive generation
+                no_repeat_ngram_size=3     # Prevent repeating 3-grams
             )
+        else:
+            self.generation_config = dict(max_new_tokens=512, do_sample=False)
 
-        self.generation_config = dict(max_new_tokens=512, do_sample=False)
-
-    def __call__(self, inputs: List[dict], sampling_params=None, generate_kwargs=None) -> str:
+    def __call__(self, inputs: List[dict], generate_kwargs=None) -> str:
         """
         Args:
             inputs (List[dict]): [
@@ -121,97 +125,50 @@ class InternVL:
                 {"type": "text", "content": "What is in the picture?"}
             ]
         """
-        if self.use_vllm:
-            # vLLM path - use the generate API
-            # Build prompt with image placeholders
-            prompt_parts = []
-            image_data = []
-
-            for item in inputs:
-                if item["type"] == "text":
-                    prompt_parts.append(item["content"])
-                elif item["type"] == "image":
-                    # For vLLM, we need to format images properly
-                    # InternVL uses <image> tokens
-                    prompt_parts.append("<image>")
-                    # Load image
-                    if item["content"].startswith("http"):
-                        from PIL import Image
-                        img = Image.open(requests.get(item["content"], stream=True).raw).convert("RGB")
-                        image_data.append(img)
-                    else:
-                        from PIL import Image
-                        img = Image.open(item["content"]).convert("RGB")
-                        image_data.append(img)
-
-            prompt = "\n".join(prompt_parts)
-
-            # Create the input for vLLM with multi-modal data
-            # vLLM expects a specific format for vision models
-            from vllm import LLM, SamplingParams
-
-            # Format: List of dicts with "prompt" and "multi_modal_data"
-            vllm_input = {
-                "prompt": prompt,
-                "multi_modal_data": {"image": image_data} if image_data else None
-            }
-
-            # Use vLLM to generate
-            if sampling_params is None:
-                sampling_params = SamplingParams(max_tokens=16384, temperature=0.0)
-
-            try:
-                outputs = self.model.generate([vllm_input], sampling_params=sampling_params)
-            except ValueError as e:
-                if "is longer than the maximum model length" in str(e):
-                    print(f"\n[Warning] 샘플 길이 초과로 스킵합니다. Error: {e}")
-                    class DummyOutput:
-                        class DummyText:
-                            text = ""
-                        outputs = [DummyText()]
-
-                    outputs = [DummyOutput()]
-                else:
-                    # 다른 ValueError면 그대로 발생시킴
-                    raise e
-
-            return outputs[0].outputs[0].text.strip()
-
+        if generate_kwargs is None:
+            generate_kwargs = self.generation_config
         else:
-            # Standard HuggingFace path
-            if generate_kwargs is None:
-                generate_kwargs = self.generation_config
+            # Merge with default config
+            merged_kwargs = self.generation_config.copy()
+            merged_kwargs.update(generate_kwargs)
+            # For pretrained models, ensure max_new_tokens has a reasonable limit
+            if self.is_pretrained:
+                if merged_kwargs.get('max_new_tokens', 0) > 512:
+                    print(f"[WARNING] Pretrained model with max_new_tokens={merged_kwargs['max_new_tokens']} is too high, capping at 512")
+                    merged_kwargs['max_new_tokens'] = 512
+            generate_kwargs = merged_kwargs
 
-            text_parts = []
-            pixel_values_list = []
-            num_patches_list = []
+        text_parts = []
+        pixel_values_list = []
+        num_patches_list = []
 
-            # Build text & load images
-            for item in inputs:
-                if item["type"] == "text":
-                    text_parts.append(item["content"])
-                elif item["type"] == "image":
-                    if item["content"].startswith("http"):
-                        img = Image.open(requests.get(item["content"], stream=True).raw).convert("RGB")
-                        tmp_path = "/tmp/tmp_internvl.jpg"
-                        img.save(tmp_path)
-                        pixel_values = load_image(tmp_path).to(torch.bfloat16).cuda()
-                    else:
-                        pixel_values = load_image(item["content"]).to(torch.bfloat16).cuda()
+        # Build text & load images
+        for item in inputs:
+            if item["type"] == "text":
+                text_parts.append(item["content"])
+            elif item["type"] == "image":
+                if item["content"].startswith("http"):
+                    img = Image.open(requests.get(item["content"], stream=True).raw).convert("RGB")
+                    tmp_path = "/tmp/tmp_internvl.jpg"
+                    img.save(tmp_path)
+                    pixel_values = load_image(tmp_path).to(torch.bfloat16).cuda()
+                else:
+                    pixel_values = load_image(item["content"]).to(torch.bfloat16).cuda()
 
-                    pixel_values_list.append(pixel_values)
-                    num_patches_list.append(pixel_values.size(0))
-                    text_parts.append("<image>")
+                pixel_values_list.append(pixel_values)
+                num_patches_list.append(pixel_values.size(0))
+                text_parts.append("<image>")
 
-            question = "\n".join(text_parts)
+        question = "\n".join(text_parts)
 
-            # Concatenate multiple images if needed
-            if pixel_values_list:
-                pixel_values = torch.cat(pixel_values_list, dim=0)
-            else:
-                pixel_values = None
+        # Concatenate multiple images if needed
+        if pixel_values_list:
+            pixel_values = torch.cat(pixel_values_list, dim=0)
+        else:
+            pixel_values = None
 
-            # Call InternVL chat
+        # Call InternVL chat with torch.no_grad() to prevent memory leak
+        with torch.no_grad():
             if pixel_values is not None:
                 if len(num_patches_list) > 1:
                     response, _ = self.model.chat(
@@ -239,5 +196,9 @@ class InternVL:
                     history=None,
                     return_history=True
                 )
+        
+        # Clear GPU cache to prevent memory buildup
+        del pixel_values_list, pixel_values
+        torch.cuda.empty_cache()
 
-            return response.strip()
+        return response.strip()
