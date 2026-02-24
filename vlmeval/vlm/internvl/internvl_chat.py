@@ -123,6 +123,7 @@ class InternVLChat(BaseModel):
                  #
                  use_lmdeploy=False,
                  use_postprocess=False,
+                 system_prompt=None,
                  **kwargs):
 
         assert best_of_n >= 1
@@ -136,7 +137,11 @@ class InternVLChat(BaseModel):
         self.use_postprocess = use_postprocess
         self._use_custom_prompt = use_custom_prompt
 
-        if cot_prompt_version == 'r1':
+        # Allow explicit system_prompt override
+        if system_prompt is not None:
+            self.system_prompt = system_prompt
+            self.cot_prompt = None
+        elif cot_prompt_version == 'r1':
             self.system_prompt = R1_SYSTEM_PROMPT
             self.cot_prompt = 'Please answer the question and put the final answer within \\boxed{}.'
         elif cot_prompt_version == 'v2':
@@ -195,7 +200,6 @@ class InternVLChat(BaseModel):
                 model_path,
                 torch_dtype=torch.bfloat16,
                 trust_remote_code=True,
-                low_cpu_mem_usage=True,
                 device_map="auto").eval()
             self.device = 'cuda'
 
@@ -209,7 +213,6 @@ class InternVLChat(BaseModel):
                 reward_model_path,
                 torch_dtype=torch.bfloat16,
                 trust_remote_code=True,
-                low_cpu_mem_usage=True,
                 device_map="auto").eval()
 
             if not self.use_cot:

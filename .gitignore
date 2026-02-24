@@ -216,3 +216,16 @@ result*
 debug
 outputs
 scripts/data
+
+snapshot/260205_8b_sft_stage_2_only
+snapshot/260210_38b_LoRA_sft_stage2_only_full
+snapshot/internvl_chat
+snapshot/internvl3_5_38b_7000
+snapshot/internvl3_5_38b_26000
+data/
+
+.devcontainer/
+.dockerignore
+
+Mantis/
+snapshot/

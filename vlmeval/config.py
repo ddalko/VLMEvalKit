@@ -89,32 +89,32 @@ o1_apis = {
         GPT4V,
         model="o1-2024-12-17",
         key=o1_key,
-        api_base=o1_base, 
+        api_base=o1_base,
         temperature=0,
         img_detail='high',
         retry=3,
-        timeout=1800, 
+        timeout=1800,
         max_tokens=16384,
         verbose=False,
 
     ),
     'o3': partial(
-        GPT4V, 
+        GPT4V,
         model="o3-2025-04-16",
         key=o1_key,
-        api_base=o1_base, 
+        api_base=o1_base,
         temperature=0,
         img_detail='high',
         retry=3,
-        timeout=1800, 
-        max_tokens=16384, 
+        timeout=1800,
+        max_tokens=16384,
         verbose=False,
     ),
     'o4-mini': partial(
-        GPT4V, 
+        GPT4V,
         model="o4-mini-2025-04-16",
         key=o1_key,
-        api_base=o1_base, 
+        api_base=o1_base,
         temperature=0,
         img_detail='high',
         retry=3,
@@ -217,13 +217,13 @@ api_models = {
         verbose=False,
     ),
     "GPT4.5": partial(
-        GPT4V, 
+        GPT4V,
         model='gpt-4.5-preview-2025-02-27',
-        temperature=0, 
+        temperature=0,
         timeout=600,
-        img_size=-1, 
-        img_detail='high', 
-        retry=10, 
+        img_size=-1,
+        img_detail='high',
+        retry=10,
         verbose=False,
     ),
     "gpt-4.1-2025-04-14": partial(
@@ -635,13 +635,13 @@ api_models = {
         timeout=300,
     ),
     'Taichu-VLR-3B': partial(
-        TaichuVLRAPI, 
-        model='taichu_vlr_3b', 
+        TaichuVLRAPI,
+        model='taichu_vlr_3b',
         url="https://platform.wair.ac.cn/maas/v1/chat/completions"
     ),
     'Taichu-VLR-7B': partial(
-        TaichuVLRAPI, 
-        model='taichu_vlr_7b', 
+        TaichuVLRAPI,
+        model='taichu_vlr_7b',
         url="https://platform.wair.ac.cn/maas/v1/chat/completions"
     ),
     # doubao_vl
@@ -649,44 +649,44 @@ api_models = {
         DoubaoVL, model="Doubao-1.5-vision-pro", temperature=0, retry=3, verbose=False
     ),
     "Seed1.5-VL": partial(
-        DoubaoVL, 
-        model="doubao-1-5-thinking-vision-pro-250428", 
+        DoubaoVL,
+        model="doubao-1-5-thinking-vision-pro-250428",
         temperature=0,
-        retry=3, 
-        verbose=False, 
+        retry=3,
+        verbose=False,
         max_tokens=16384,
     ),
     "Seed1.6": partial(
-        DoubaoVL, 
-        model="doubao-seed-1.6-250615", 
+        DoubaoVL,
+        model="doubao-seed-1.6-250615",
         temperature=0,
-        retry=3, 
-        verbose=False, 
+        retry=3,
+        verbose=False,
         max_tokens=16384,
     ),
     "Seed1.6-Flash": partial(
-        DoubaoVL, 
-        model="doubao-seed-1.6-flash-250615", 
+        DoubaoVL,
+        model="doubao-seed-1.6-flash-250615",
         temperature=0,
-        retry=3, 
-        verbose=False, 
+        retry=3,
+        verbose=False,
         max_tokens=16384,
     ),
     "Seed1.6-Thinking": partial(
-        DoubaoVL, 
-        model="doubao-seed-1.6-thinking-250615", 
+        DoubaoVL,
+        model="doubao-seed-1.6-thinking-250615",
         temperature=0,
-        retry=3, 
-        verbose=False, 
+        retry=3,
+        verbose=False,
         max_tokens=16384,
     ),
     # Shopee MUG-U
     'MUG-U-7B': partial(
-        MUGUAPI, 
-        model='MUG-U', 
-        temperature=0,  
-        retry=10, 
-        verbose=False, 
+        MUGUAPI,
+        model='MUG-U',
+        temperature=0,
+        retry=10,
+        verbose=False,
         timeout=300),
     # grok
     "grok-vision-beta": partial(
@@ -709,7 +709,7 @@ api_models = {
         api_base="https://api.x.ai/v1/chat/completions",
         temperature=0,
         retry=3,
-        timeout=1200, 
+        timeout=1200,
         max_tokens=16384
     ),
     # kimi
@@ -736,16 +736,16 @@ api_models = {
     ),
     'ernie4.5-turbo': partial(
         GPT4V,
-        model='ernie-4.5-turbo-vl-32k', 
+        model='ernie-4.5-turbo-vl-32k',
         temperature=0,
-        retry=3, 
-        max_tokens=12000, 
+        retry=3,
+        max_tokens=12000,
     ),
     'ernie4.5-a3b': partial(
         GPT4V,
-        model='ernie-4.5-vl-28b-a3b', 
+        model='ernie-4.5-vl-28b-a3b',
         temperature=0,
-        retry=3, 
+        retry=3,
         max_tokens=8000,
     )
 }
@@ -1081,15 +1081,15 @@ internvl2_5_mpo = {
     ),
     "InternVL2_5-8B-GUI": partial(
         InternVLChat,
-        model_path="/fs-computility/mllm1/shared/zhaoxiangyu/models/internvl2_5_8b_internlm2_5_7b_dynamic_res_stage1", 
-        version="V2.0", 
+        model_path="/fs-computility/mllm1/shared/zhaoxiangyu/models/internvl2_5_8b_internlm2_5_7b_dynamic_res_stage1",
+        version="V2.0",
         max_new_tokens=512,
         screen_parse=False,
     ),
      "InternVL3-7B-GUI": partial(
         InternVLChat,
-        model_path="/fs-computility/mllm1/shared/zhaoxiangyu/GUI/checkpoints/internvl3_7b_dynamic_res_stage1_56/", 
-        version="V2.0", 
+        model_path="/fs-computility/mllm1/shared/zhaoxiangyu/GUI/checkpoints/internvl3_7b_dynamic_res_stage1_56/",
+        version="V2.0",
         max_new_tokens=512,
         screen_parse=False,
     ),
@@ -1144,6 +1144,21 @@ internvl3_5 = {
     "InternVL3_5-38B": partial(
         InternVLChat, model_path="OpenGVLab/InternVL3_5-38B", version="V2.0"
     ),
+    "InternVL3_5-38B-LoRA-merged-2000": partial(
+        InternVLChat, model_path="/workspace/snapshot/260210_38b_LoRA_sft_stage2_only_full/checkpoint-2000-merged", version="V2.0", system_prompt="You are InternVL, a versatile multimodal large language model."
+    ),
+    "InternVL3_5-38B-LoRA-merged-7000": partial(
+        InternVLChat, model_path="/workspace/snapshot/internvl3_5_38b_7000", version="V2.0", system_prompt="You are InternVL, a versatile multimodal large language model."
+    ),
+    "InternVL3_5-38B-LoRA-merged-26000": partial(
+        InternVLChat, model_path="/workspace/snapshot/260210_38b_LoRA_sft_stage2_only_full/checkpoint-26000-merged-gemini", version="V2.0", system_prompt="You are InternVL, a versatile multimodal large language model."
+    ),
+    "InternVL3_5-38B-LoRA-merged-30000": partial(
+        InternVLChat, model_path="/workspace/snapshot/260210_38b_LoRA_sft_stage2_only_full/checkpoint-30000-merged-gemini", version="V2.0", system_prompt="You are InternVL, a versatile multimodal large language model."
+    ),
+    "InternVL3_5-38B-LoRA-crit-300": partial(
+        InternVLChat, model_path="/workspace/snapshot/internvl3_5_38b_crit_300", version="V2.0", system_prompt="You are InternVL, a versatile multimodal large language model."
+    ),
     "InternVL3_5-241B-A28B": partial(
         InternVLChat, model_path="OpenGVLab/InternVL3_5-241B-A28B", version="V2.0"
     ),
@@ -1192,7 +1207,7 @@ qwen3vl_series = {
         model_path="Qwen/Qwen3-VL-235B-A22B-Instruct",
         use_custom_prompt=False,
         use_vllm=True,
-        temperature=0.7, 
+        temperature=0.7,
         max_new_tokens=16384,
         repetition_penalty=1.0,
         presence_penalty=1.5,
@@ -1204,7 +1219,7 @@ qwen3vl_series = {
         model_path="Qwen/Qwen3-VL-235B-A22B-Thinking",
         use_custom_prompt=False,
         use_vllm=True,
-        temperature=1.0, 
+        temperature=1.0,
         max_new_tokens=40960,
         repetition_penalty=1.0,
         presence_penalty=0.0,
@@ -1216,7 +1231,7 @@ qwen3vl_series = {
         model_path="Qwen/Qwen3-VL-30B-A3B-Instruct",
         use_custom_prompt=False,
         use_vllm=True,
-        temperature=0.7, 
+        temperature=0.7,
         max_new_tokens=16384,
         repetition_penalty=1.0,
         presence_penalty=1.5,
@@ -1228,7 +1243,7 @@ qwen3vl_series = {
         model_path="Qwen/Qwen3-VL-30B-A3B-Thinking",
         use_custom_prompt=False,
         use_vllm=True,
-        temperature=1.0, 
+        temperature=1.0,
         max_new_tokens=40960,
         repetition_penalty=1.0,
         presence_penalty=0.0,
@@ -1240,7 +1255,7 @@ qwen3vl_series = {
         model_path="Qwen/Qwen3-VL-8B-Thinking",
         use_custom_prompt=False,
         use_vllm=True,
-        temperature=1.0, 
+        temperature=1.0,
         max_new_tokens=40960,
         repetition_penalty=1.0,
         presence_penalty=0.0,
@@ -1252,7 +1267,7 @@ qwen3vl_series = {
         model_path="Qwen/Qwen3-VL-4B-Thinking",
         use_custom_prompt=False,
         use_vllm=True,
-        temperature=1.0, 
+        temperature=1.0,
         max_new_tokens=40960,
         repetition_penalty=1.0,
         presence_penalty=0.0,
@@ -1264,7 +1279,7 @@ qwen3vl_series = {
         model_path="Qwen/Qwen3-VL-8B-Instruct",
         use_custom_prompt=False,
         use_vllm=True,
-        temperature=0.7, 
+        temperature=0.7,
         max_new_tokens=16384,
         repetition_penalty=1.0,
         presence_penalty=1.5,
@@ -1276,7 +1291,7 @@ qwen3vl_series = {
         model_path="Qwen/Qwen3-VL-4B-Instruct",
         use_custom_prompt=False,
         use_vllm=True,
-        temperature=0.7, 
+        temperature=0.7,
         max_new_tokens=16384,
         repetition_penalty=1.0,
         presence_penalty=1.5,
@@ -1288,7 +1303,7 @@ qwen3vl_series = {
         model_path="Qwen/Qwen3-VL-2B-Instruct",
         use_custom_prompt=False,
         use_vllm=True,
-        temperature=0.7, 
+        temperature=0.7,
         max_new_tokens=16384,
         repetition_penalty=1.0,
         presence_penalty=1.5,
@@ -1300,7 +1315,7 @@ qwen3vl_series = {
         model_path="Qwen/Qwen3-VL-32B-Instruct",
         use_custom_prompt=False,
         use_vllm=True,
-        temperature=0.7, 
+        temperature=0.7,
         max_new_tokens=16384,
         repetition_penalty=1.0,
         presence_penalty=1.5,
@@ -1313,7 +1328,7 @@ qwen3vl_series = {
         model_path="Qwen/Qwen3-VL-2B-Thinking",
         use_custom_prompt=False,
         use_vllm=True,
-        temperature=1.0, 
+        temperature=1.0,
         max_new_tokens=40960,
         repetition_penalty=1.0,
         presence_penalty=0.0,
@@ -1325,7 +1340,7 @@ qwen3vl_series = {
         model_path="Qwen/Qwen3-VL-32B-Thinking",
         use_custom_prompt=False,
         use_vllm=False,
-        temperature=1.0, 
+        temperature=1.0,
         max_new_tokens=40960,
         repetition_penalty=1.0,
         presence_penalty=0.0,
@@ -1362,7 +1377,7 @@ qwen3vl_series = {
         top_k=20,
         max_new_tokens=16384,
     ),
-    
+
 }
 
 sail_series = {
@@ -1765,16 +1780,16 @@ qwen2vl_series = {
         use_custom_prompt=False,
     ),
     'VLM-R1': partial(
-        VLMR1Chat, 
-        model_path='omlab/VLM-R1-Qwen2.5VL-3B-Math-0305', 
-        min_pixels=1280*28*28, 
-        max_pixels=16384*28*28, 
+        VLMR1Chat,
+        model_path='omlab/VLM-R1-Qwen2.5VL-3B-Math-0305',
+        min_pixels=1280*28*28,
+        max_pixels=16384*28*28,
         use_custom_prompt=False),
     'VLAA-Thinker-Qwen2.5VL-3B': partial(
-        VLAAThinkerChat, 
-        model_path='UCSC-VLAA/VLAA-Thinker-Qwen2.5VL-3B', 
-        min_pixels=1280*28*28, 
-        max_pixels=16384*28*28, 
+        VLAAThinkerChat,
+        model_path='UCSC-VLAA/VLAA-Thinker-Qwen2.5VL-3B',
+        min_pixels=1280*28*28,
+        max_pixels=16384*28*28,
         use_custom_prompt=False,
         post_process=True, # post processing for evaluation
         system_prompt=(''
@@ -1787,10 +1802,10 @@ qwen2vl_series = {
                 ),
     ),
     'VLAA-Thinker-Qwen2.5VL-7B': partial(
-        VLAAThinkerChat, 
-        model_path='UCSC-VLAA/VLAA-Thinker-Qwen2.5VL-7B', 
-        min_pixels=1280*28*28, 
-        max_pixels=16384*28*28, 
+        VLAAThinkerChat,
+        model_path='UCSC-VLAA/VLAA-Thinker-Qwen2.5VL-7B',
+        min_pixels=1280*28*28,
+        max_pixels=16384*28*28,
         use_custom_prompt=False,
         post_process=True, # post processing for evaluation
         system_prompt=(''
@@ -1803,10 +1818,10 @@ qwen2vl_series = {
                 ),
     ),
     'WeThink-Qwen2.5VL-7B': partial(
-        WeThinkVL, 
-        model_path='yangjie-cv/WeThink-Qwen2.5VL-7B', 
-        min_pixels=1280*28*28, 
-        max_pixels=16384*28*28, 
+        WeThinkVL,
+        model_path='yangjie-cv/WeThink-Qwen2.5VL-7B',
+        min_pixels=1280*28*28,
+        max_pixels=16384*28*28,
         use_custom_prompt=False,
         system_prompt=("You FIRST think about the reasoning process as an internal monologue and then provide the final answer.\nThe reasoning process MUST BE enclosed within <think> </think> tags. The final answer MUST BE enclosed within <answer> </answer> tags."
         ),
@@ -1915,14 +1930,14 @@ ross_series = {
 
 ursa_series = {
     "URSA-8B": partial(UrsaChat, model_path="URSA-MATH/URSA-8B"),
-    "URSA-8B-PS-GRPO": partial(UrsaChat, model_path="URSA-MATH/URSA-8B-PS-GRPO")    
+    "URSA-8B-PS-GRPO": partial(UrsaChat, model_path="URSA-MATH/URSA-8B-PS-GRPO")
 }
 
 gemma_series = {
     "paligemma-3b-mix-448": partial(
         PaliGemma, model_path="google/paligemma-3b-mix-448"
     ),
-    
+
     # 3B
     "paligemma2-3b-pt-224":  partial(PaliGemma, model_path="google/paligemma2-3b-pt-224"),
     "paligemma2-3b-pt-448":  partial(PaliGemma, model_path="google/paligemma2-3b-pt-448"),
@@ -1975,9 +1990,9 @@ oryx_series = {
     'oryx': partial(Oryx, model_path="THUdyh/Oryx-1.5-7B"),
 }
 
-# recommend: vllm serve moonshotai/Kimi-VL-A3B-Thinking-2506 
+# recommend: vllm serve moonshotai/Kimi-VL-A3B-Thinking-2506
 # --served-model-name api-kimi-vl-thinking-2506 --trust-remote-code
-# --tensor-parallel-size 2 --max-num-batched-tokens 131072 
+# --tensor-parallel-size 2 --max-num-batched-tokens 131072
 # --max-model-len 131072 --limit-mm-per-prompt image=256
 kimi_vllm_series = {
     "api-kimi-vl-thinking-2506": partial(
@@ -1999,7 +2014,7 @@ kimi_vllm_series = {
 
 treevgr_series = {
     'TreeVGR-7B': partial(
-        TreeVGR, 
+        TreeVGR,
         model_path='HaochenWang/TreeVGR-7B',
         min_pixels=1280*28*28, max_pixels=16384*28*28,
     ),
@@ -2069,8 +2084,8 @@ cosmos_series = {
 keye_series = {
     "Keye-VL-1.5-8B-auto":partial(KeyeChat, model_path="Kwai-Keye/Keye-VL-1_5-8B"),
     "Keye-VL-1.5-8B-think":partial(KeyeChat, model_path="Kwai-Keye/Keye-VL-1_5-8B", think=True),
-    "Keye-VL-1.5-8B-nothink":partial(KeyeChat, model_path="Kwai-Keye/Keye-VL-1_5-8B", no_think=True), 
-    "Keye-VL-8B-Preview-think":partial(KeyeChat, model_path="Kwai-Keye/Keye-VL-8B-Preview", think=True), 
+    "Keye-VL-1.5-8B-nothink":partial(KeyeChat, model_path="Kwai-Keye/Keye-VL-1_5-8B", no_think=True),
+    "Keye-VL-8B-Preview-think":partial(KeyeChat, model_path="Kwai-Keye/Keye-VL-8B-Preview", think=True),
 }
 
 qianfanvl_series = {
@@ -2117,7 +2132,7 @@ covt_series = {
 }
 
 internvl_groups = [
-    internvl, internvl2, internvl2_5, mini_internvl, internvl2_5_mpo, 
+    internvl, internvl2, internvl2_5, mini_internvl, internvl2_5_mpo,
     internvl3, internvl3_5
 ]
 internvl_series = {}
@@ -2130,7 +2145,7 @@ interns1_groups = [
 interns1_series = {}
 for group in interns1_groups:
     interns1_series.update(group)
-    
+
 supported_VLM = {}
 
 model_groups = [
